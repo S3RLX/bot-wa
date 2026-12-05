@@ -1,0 +1,54 @@
+{
+  "botName": "MyWABot",
+  "timezone": "Asia/Jakarta",
+  "prefixes": [
+    "!",
+    ".",
+    "/"
+  ],
+  "ownerNumbers": [],
+  "mode": "public",
+  "autoRead": "commands",
+  "reactOnCommand": true,
+  "hotReloadCommands": true,
+  "antiCall": false,
+  "defaultCooldown": 3,
+  "typing": {
+    "enabled": false,
+    "type": "composing",
+    "msPerChar": 25,
+    "minMs": 600,
+    "maxMs": 4000
+  },
+  "antiSpam": {
+    "enabled": true,
+    "maxCommands": 6,
+    "windowSec": 10,
+    "muteSec": 60
+  },
+  "leveling": {
+    "enabled": true,
+    "xpMin": 5,
+    "xpMax": 15,
+    "cooldownSec": 60,
+    "announce": true
+  },
+  "economy": {
+    "startingCoins": 100,
+    "dailyReward": 500,
+    "dailyCooldownHours": 24
+  },
+  "logging": {
+    "messages": true,
+    "storeText": true,
+    "retentionDays": 30
+  },
+  "afk": {
+    "enabled": true
+  },
+  "groups": {
+    "antiLinkMaxWarn": 3,
+    "defaultWelcome": "Selamat datang @user di *@group*! 🎉",
+    "defaultGoodbye": "Sampai jumpa @user 👋"
+  }
+}

@@ -1,10 +1,10 @@
 import { getContentType, normalizeMessageContent } from '@whiskeysockets/baileys';
-import { isGroupJid, jidToNumber } from './utils.js';
+import { isGroupJid, jidNumber, normalizeJid, toNumber } from './utils.js';
 
 /**
- * Ubah pesan mentah Baileys menjadi objek yang mudah dipakai.
- * Catatan v7: JID bisa berupa LID (@lid). Versi nomor telepon (PN) tersedia di
- * key.remoteJidAlt / key.participantAlt bila WhatsApp menyediakannya.
+ * Ubah pesan mentah Baileys menjadi objek ringkas.
+ * v7: JID bisa @lid. Nomor telepon (PN) ada di key.remoteJidAlt / key.participantAlt bila tersedia.
+ * `userId` memilih PN bila ada agar identitas user stabil di database.
  */
 export function serialize(raw) {
   const { key } = raw;
@@ -13,7 +13,6 @@ export function serialize(raw) {
 
   const type = getContentType(content);
   const body = content[type];
-
   const text =
     content.conversation ||
     content.extendedTextMessage?.text ||
@@ -26,18 +25,26 @@ export function serialize(raw) {
   const isGroup = isGroupJid(from);
   const sender = isGroup ? key.participant : from;
   const senderAlt = isGroup ? key.participantAlt : key.remoteJidAlt;
+  const pn = [sender, senderAlt].find((j) => j?.endsWith('@s.whatsapp.net'));
+  const info = typeof body === 'object' ? body?.contextInfo : undefined;
 
   return {
     raw,
     key,
+    id: key.id,
     type,
     text: String(text).trim(),
     from,
     isGroup,
     sender,
     senderAlt,
-    senderNumbers: [sender, senderAlt].filter(Boolean).map(jidToNumber),
+    userId: normalizeJid(pn ?? sender ?? from),
+    senderJids: [sender, senderAlt].filter(Boolean),
+    senderNumber: jidNumber(pn ?? sender ?? ''),
     pushName: raw.pushName || '',
-    quoted: body?.contextInfo?.quotedMessage || null,
+    timestamp: toNumber(raw.messageTimestamp) * 1000 || Date.now(),
+    mentions: info?.mentionedJid ?? [],
+    quotedParticipant: info?.participant ?? null,
+    quoted: info?.quotedMessage ?? null,
   };
 }

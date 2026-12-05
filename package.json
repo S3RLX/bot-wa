@@ -1,22 +1,20 @@
 {
   "name": "wa-bot-baileys",
-  "version": "1.0.0",
-  "description": "WhatsApp bot berbasis @whiskeysockets/baileys dengan struktur modular",
+  "version": "2.0.0",
+  "description": "WhatsApp bot modular (Baileys v7) dengan SQLite, pipeline middleware, dan konfigurasi realtime",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=20.0.0" },
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "lint": "node --check src/index.js"
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch-path=src/core --watch-path=src/middlewares src/index.js",
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.js\""
   },
-  "keywords": ["whatsapp", "bot", "baileys"],
+  "keywords": ["whatsapp", "bot", "baileys", "sqlite"],
   "license": "MIT",
   "dependencies": {
     "@whiskeysockets/baileys": "latest",
-    "dotenv": "^16.4.5",
     "pino": "^9.5.0",
-    "pino-pretty": "^13.0.0",
     "qrcode-terminal": "^0.12.0"
   }
 }

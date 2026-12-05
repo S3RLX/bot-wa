@@ -1,42 +1,66 @@
+import fs from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { logger } from '../lib/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const COMMANDS_DIR = path.join(__dirname, '..', 'commands');
+export const COMMANDS_DIR = path.join(__dirname, '..', 'commands');
 
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
-  const files = await Promise.all(
+  const nested = await Promise.all(
     entries.map((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : path.join(dir, e.name))),
   );
-  return files.flat().filter((f) => f.endsWith('.js'));
+  return nested.flat().filter((f) => f.endsWith('.js'));
 }
 
-/** Memuat semua command dari src/commands/** menjadi Map(nama/alias -> command). */
-export async function loadCommands() {
+/**
+ * Muat semua command. Dengan `bust` + `previous`, file yang error saat reload
+ * tetap memakai versi lama sehingga bot tidak kehilangan command.
+ */
+export async function loadCommands({ bust = false, previous = null } = {}) {
   const commands = new Map();
-  const files = await walk(COMMANDS_DIR);
-
-  for (const file of files) {
+  for (const file of await walk(COMMANDS_DIR)) {
     try {
-      const mod = await import(pathToFileURL(file).href);
-      const cmd = mod.default;
-      if (!cmd?.name || typeof cmd.execute !== 'function') {
-        logger.warn(`Command dilewati (format tidak valid): ${path.relative(COMMANDS_DIR, file)}`);
-        continue;
-      }
+      const url = pathToFileURL(file).href + (bust ? `?v=${Date.now()}` : '');
+      const cmd = (await import(url)).default;
+      if (!cmd?.name || typeof cmd.execute !== 'function') throw new Error('Format command tidak valid');
       cmd.category ??= path.basename(path.dirname(file));
+      cmd.file = file;
       for (const key of [cmd.name, ...(cmd.aliases ?? [])]) {
         if (commands.has(key.toLowerCase())) logger.warn(`Nama/alias duplikat: ${key}`);
         commands.set(key.toLowerCase(), cmd);
       }
     } catch (err) {
-      logger.error({ err }, `Gagal memuat command: ${file}`);
+      logger.error({ err }, `Gagal memuat ${path.relative(COMMANDS_DIR, file)}`);
+      if (previous) {
+        for (const [key, old] of previous) if (old.file === file) commands.set(key, old);
+      }
     }
   }
-
-  logger.info(`${new Set(commands.values()).size} command dimuat`);
   return commands;
+}
+
+export async function reloadCommands(app) {
+  app.commands = await loadCommands({ bust: true, previous: app.commands });
+  return new Set(app.commands.values()).size;
+}
+
+/** Pantau folder commands; berubah => muat ulang otomatis (jika settings.hotReloadCommands aktif). */
+export function watchCommands(app) {
+  let timer;
+  const watcher = fs.watch(COMMANDS_DIR, { recursive: true }, (_e, name) => {
+    if (!app.settings.get().hotReloadCommands || (name && !name.endsWith('.js'))) return;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        logger.info(`♻️ Command dimuat ulang (${await reloadCommands(app)} command)`);
+      } catch (err) {
+        logger.error({ err }, 'Reload command gagal');
+      }
+    }, 400);
+  });
+  watcher.on('error', (err) => logger.warn({ err }, 'Watcher commands error'));
+  return watcher;
 }

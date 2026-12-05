@@ -1,9 +1,8 @@
 export default {
   name: 'ping',
   aliases: ['p'],
-  description: 'Cek respons bot',
+  description: 'Cek kecepatan respons bot',
   async execute({ msg, reply }) {
-    const latency = Date.now() - Number(msg.raw.messageTimestamp) * 1000;
-    await reply(`🏓 Pong! (${Math.max(latency, 0)} ms)`);
+    await reply(`🏓 Pong! ${Math.max(0, Date.now() - msg.timestamp)} ms`, { typing: false });
   },
 };

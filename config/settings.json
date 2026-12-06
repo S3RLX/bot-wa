@@ -14,7 +14,7 @@
   "antiCall": false,
   "defaultCooldown": 3,
   "typing": {
-    "enabled": false,
+    "enabled": true,
     "type": "composing",
     "msPerChar": 25,
     "minMs": 600,
@@ -45,6 +45,22 @@
   },
   "afk": {
     "enabled": true
+  },
+  "ui": {
+    "theme": "fancy",
+    "footer": ""
+  },
+  "cache": {
+    "enabled": true,
+    "persist": true,
+    "maxEntries": 500,
+    "staleSec": 600
+  },
+  "api": {
+    "timeoutMs": 8000,
+    "retries": 2,
+    "robloxTtlSec": 300,
+    "githubTtlSec": 600
   },
   "groups": {
     "antiLinkMaxWarn": 3,

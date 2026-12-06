@@ -23,6 +23,8 @@ export function createScheduler(app) {
   }
 
   function purge() {
+    const dropped = app.cache?.purgeExpired() ?? 0;
+    if (dropped) logger.debug(`${dropped} entri cache kedaluwarsa dihapus`);
     const days = app.settings.get().logging.retentionDays;
     if (days <= 0) return;
     const n = app.repos.messages.purgeOlderThan(Date.now() - days * 86_400_000);

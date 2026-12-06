@@ -20,5 +20,6 @@ export const env = Object.freeze({
   logDir: abs(process.env.LOG_DIR || 'logs'),
   logLevel: process.env.LOG_LEVEL || 'info',
   pairingNumber: (process.env.PAIRING_NUMBER || '').replace(/\D/g, ''),
+  githubToken: process.env.GITHUB_TOKEN || '',
   ownerNumbers: list(process.env.OWNER_NUMBERS).map((n) => n.replace(/\D/g, '')),
 });

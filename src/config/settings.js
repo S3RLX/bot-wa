@@ -22,6 +22,9 @@ export const DEFAULTS = {
   economy: { startingCoins: 100, dailyReward: 500, dailyCooldownHours: 24 },
   logging: { messages: true, storeText: true, retentionDays: 30 },
   afk: { enabled: true },
+  ui: { theme: 'fancy', footer: '' }, // fancy | classic | minimal
+  cache: { enabled: true, persist: true, maxEntries: 500, staleSec: 600 },
+  api: { timeoutMs: 8000, retries: 2, robloxTtlSec: 300, githubTtlSec: 600 },
   groups: {
     antiLinkMaxWarn: 3,
     defaultWelcome: 'Selamat datang @user di *@group*! 🎉',
@@ -33,6 +36,7 @@ const ENUMS = {
   mode: ['public', 'self'],
   autoRead: ['off', 'commands', 'all'],
   'typing.type': ['composing', 'recording'],
+  'ui.theme': ['fancy', 'classic', 'minimal'],
 };
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

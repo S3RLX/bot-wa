@@ -1,7 +1,7 @@
 {
   "name": "wa-bot-baileys",
-  "version": "2.0.0",
-  "description": "WhatsApp bot modular (Baileys v7) dengan SQLite, pipeline middleware, dan konfigurasi realtime",
+  "version": "3.0.0",
+  "description": "WhatsApp bot modular (Baileys v7) dengan SQLite, cache, pipeline middleware, pencarian Roblox/GitHub, dan konfigurasi realtime",
   "type": "module",
   "main": "src/index.js",
   "engines": { "node": ">=22.13.0" },

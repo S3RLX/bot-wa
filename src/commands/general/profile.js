@@ -7,17 +7,17 @@ export default {
   aliases: ['me', 'profil'],
   description: 'Lihat profil, level, dan saldo',
   usage: 'profile [@user]',
-  async execute({ app, repos, target, userId, meta, reply }) {
+  async execute({ app, repos, target, userId, meta, ui, reply }) {
     const id = target ? await resolveUserId(app, target, meta) : userId;
     const u = repos.users.get(id);
     if (!u) return reply('👤 User belum terdaftar di database.');
     const p = progress(u.xp);
-    await reply([
-      `👤 *${u.name || jidNumber(u.jid)}*`,
-      `⭐ Level ${p.level}  ${bar(p.current / p.needed)}  ${p.current}/${p.needed} XP`,
-      `🏆 Peringkat: #${repos.users.rank(id)}`,
-      `💰 Coins: ${u.coins}`,
-      `💬 Pesan: ${u.messages} • ⌨️ Command: ${u.commands}`,
-    ].join('\n'));
+    await reply(ui.card(`👤 ${u.name || jidNumber(u.jid)}`, [
+      ['Level', `${p.level}  ${bar(p.current / p.needed)}  ${p.current}/${p.needed} XP`],
+      ['Peringkat', `#${repos.users.rank(id)}`],
+      ['Coins', `💰 ${u.coins}`],
+      ['Pesan', u.messages],
+      ['Command', u.commands],
+    ]));
   },
 };

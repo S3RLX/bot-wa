@@ -46,5 +46,6 @@ export function serialize(raw) {
     mentions: info?.mentionedJid ?? [],
     quotedParticipant: info?.participant ?? null,
     quoted: info?.quotedMessage ?? null,
+    quotedText: info?.quotedMessage?.conversation || info?.quotedMessage?.extendedTextMessage?.text || '',
   };
 }

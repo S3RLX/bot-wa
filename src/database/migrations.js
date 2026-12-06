@@ -71,4 +71,14 @@ export const migrations = [
   );
   CREATE INDEX idx_reminders_due ON reminders(done, due_at);
   `,
+
+  /* 2 */ `
+  CREATE TABLE cache (
+    key         TEXT PRIMARY KEY,
+    value       TEXT NOT NULL,
+    expires_at  INTEGER NOT NULL,
+    stale_until INTEGER NOT NULL
+  );
+  CREATE INDEX idx_cache_stale ON cache(stale_until);
+  `,
 ];

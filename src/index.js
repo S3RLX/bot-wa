@@ -7,6 +7,7 @@ import { loadCommands, watchCommands } from './core/commandLoader.js';
 import { createScheduler } from './core/scheduler.js';
 import { startBot, stopBot } from './core/connection.js';
 import { createGroupCache } from './services/groupCache.js';
+import { createServices } from './services/index.js';
 import { createPresence } from './services/presence.js';
 import { closeLogger, logger } from './lib/logger.js';
 
@@ -26,6 +27,7 @@ async function main() {
     commands: new Map(),
     groupCache: createGroupCache(),
   };
+  createServices(app);
   app.presence = createPresence(app);
   app.scheduler = createScheduler(app);
   app.commands = await loadCommands();

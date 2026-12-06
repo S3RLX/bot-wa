@@ -10,24 +10,12 @@ import { createRepositories } from '../src/database/repositories/index.js';
 import { loadCommands } from '../src/core/commandLoader.js';
 import { createGroupCache } from '../src/services/groupCache.js';
 import { createPresence } from '../src/services/presence.js';
+import { createServices } from '../src/services/index.js';
+import { makeApp } from './appFactory.js';
 import { compose } from '../src/core/pipeline.js';
 import { buildContext } from '../src/core/context.js';
 import { middlewares } from '../src/middlewares/index.js';
 
-async function makeApp(overrides = {}) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')), 's.json');
-  const settings = new Settings(file);
-  settings.load();
-  settings.set('typing.minMs', '0');
-  settings.set('typing.msPerChar', '0');
-  settings.set('ownerNumbers', '6289999');
-  for (const [k, v] of Object.entries(overrides)) settings.set(k, v);
-  const db = openDatabase(':memory:');
-  const app = { sock: fakeSock(), connected: true, settings, db, repos: createRepositories(db), groupCache: createGroupCache() };
-  app.presence = createPresence(app);
-  app.commands = await loadCommands();
-  return app;
-}
 const run = compose(middlewares);
 const send = (app, text, over = {}) => run(buildContext(app, fakeMsg({ text, ...over })));
 const texts = (app) => app.sock.sent.map((s) => s.content.text).filter(Boolean);
@@ -35,8 +23,8 @@ const texts = (app) => app.sock.sent.map((s) => s.content.text).filter(Boolean);
 test('semua command ter-load dengan format valid', async () => {
   const app = await makeApp();
   const names = new Set([...app.commands.values()].map((c) => c.name));
-  for (const n of ['ping', 'help', 'daily', 'slot', 'remind', 'set', 'logs', 'antilink', 'unban']) assert.ok(names.has(n), n);
-  assert.ok(names.size >= 28);
+  for (const n of ['ping', 'help', 'daily', 'slot', 'remind', 'set', 'logs', 'antilink', 'unban', 'roblox', 'github', 'cache', 'json', 'hash']) assert.ok(names.has(n), n);
+  assert.ok(names.size >= 35);
 });
 
 test('command berjalan: typing animation, reaksi, auto-read, log DB, statistik', async () => {

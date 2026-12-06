@@ -1,4 +1,5 @@
 import { logger } from '../lib/logger.js';
+import { UserError } from '../lib/errors.js';
 import { Cooldowns, SpamGuard } from '../lib/rateLimiter.js';
 import { isAdmin, isBotAdmin } from '../services/groupCache.js';
 
@@ -40,15 +41,23 @@ export async function commandRouter(ctx, next) {
 
   if (cfg.reactOnCommand) await ctx.react('⏳').catch(() => {});
   let ok = true;
+  let warned = false;
   try {
     await command.execute(ctx);
   } catch (err) {
-    ok = false;
-    logger.error({ err }, `Error pada command "${command.name}"`);
-    await ctx.reply(`❌ ${err.userMessage ?? 'Terjadi kesalahan saat menjalankan perintah.'}`, { typing: false }).catch(() => {});
+    const expected = err instanceof UserError || err?.name === 'HttpError';
+    if (expected) {
+      warned = true;
+      logger.warn(`Command "${command.name}": ${err.userMessage ?? err.message}`);
+    } else {
+      ok = false;
+      logger.error({ err }, `Error pada command "${command.name}"`);
+    }
+    const text = expected ? `⚠️ ${err.userMessage ?? err.message}` : '❌ Terjadi kesalahan saat menjalankan perintah.';
+    await ctx.reply(text, { typing: false }).catch(() => {});
   }
   repos.stats.record(command.name, ok);
   repos.users.incCommands(ctx.userId);
-  if (cfg.reactOnCommand) await ctx.react(ok ? '✅' : '❌').catch(() => {});
+  if (cfg.reactOnCommand) await ctx.react(!ok ? '❌' : warned ? '⚠️' : '✅').catch(() => {});
   logger.info(`[${msg.isGroup ? 'GRUP' : 'PM'}] ${msg.pushName || ctx.userId} -> ${command.name}${ok ? '' : ' (error)'}`);
 }

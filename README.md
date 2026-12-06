@@ -1,4 +1,4 @@
-# WA Bot Baileys v2
+# WA Bot Baileys v3
 
 Bot WhatsApp modular berbasis [`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) v7 (ESM).
 Docs resmi: https://baileys.wiki · Migrasi v7: https://whiskey.so/migrate-latest
@@ -20,7 +20,13 @@ Docs resmi: https://baileys.wiki · Migrasi v7: https://whiskey.so/migrate-lates
 | Logika grup | Anti-link (hapus + warn + kick), welcome/goodbye kustom, mute, tagall, hidetag, kick |
 | Utilitas | Pengingat tersimpan di DB (`remind`), AFK otomatis, polling, kalkulator aman |
 | Keamanan | Anti-spam (auto-mute), cooldown per command, ban/unban, mode `self`, anti-call |
-| Reaksi | ⏳ lalu ✅/❌ pada setiap command |
+| Reaksi | ⏳ lalu ✅/⚠️/❌ pada setiap command |
+| **Roblox** | `!roblox <username>`, `!roblox id <id>`, `!roblox search <kata>`: kartu profil + foto avatar, jumlah teman/followers, tanggal dibuat, status banned |
+| **GitHub** | `!gh <user>`, `repos`, `stats` (grafik bahasa), `repo owner/nama` (+ blok `git clone`), `search` (user), `find` (repo) |
+| **Cache** | TTL + LRU, persisten ke SQLite, de-duplikasi permintaan paralel, *stale-if-error* (data lama dipakai saat API down). Kelola dengan `!cache` |
+| **UI bertema** | `ui.theme`: `fancy` / `classic` / `minimal`, footer kustom (`ui.footer`), blok kode WhatsApp, tabel & grafik monospace. Berubah realtime |
+| **Tools** | `!json` (rapikan JSON, bisa reply pesan), `!hash`, `!base64`, `!time` (tabel zona waktu) |
+| **HTTP client** | Timeout, retry + backoff, hormati `Retry-After`, pesan error ramah |
 
 ## Struktur
 
@@ -32,18 +38,18 @@ src/
 ├── core/                 # connection, messageHandler, pipeline, context, commandLoader, scheduler
 ├── middlewares/          # recordMessage → autoRead → afk → leveling → antiLink → commandRouter
 ├── database/             # sqlite, migrations, repositories/ (users, groups, messages, reminders, stats)
-├── services/             # presence (typing), groupCache, identity (LID→PN)
+├── services/             # http, cache, roblox, github, presence, groupCache, identity (LID→PN)
 ├── events/               # group participants (welcome)
-├── commands/             # general · economy · fun · utility · group · owner
+├── commands/             # general · economy · fun · utility · tools · group · owner
 └── lib/                  # logger, serialize, calc, leveling, rateLimiter, utils
-tests/                    # 19 tes (npm test)
+tests/                    # 36 tes tanpa jaringan (fetch palsu): npm test
 ```
 
 ## Menjalankan
 
 ```bash
 npm install
-cp .env.example .env     # isi OWNER_NUMBERS
+cp .env.example .env     # isi OWNER_NUMBERS (opsional: GITHUB_TOKEN)
 npm start                # scan QR, atau isi PAIRING_NUMBER
 npm test
 ```
@@ -62,7 +68,22 @@ Setelah install berhasil, ganti `"latest"` di `package.json` dengan versi Bailey
 ```
 Mengedit `config/settings.json` langsung juga berlaku dalam ±0,3 detik. Nilai tidak valid atau JSON rusak ditolak dan konfigurasi lama tetap dipakai.
 
+## Cache & API eksternal
+
+```
+!set cache.enabled off        → matikan cache
+!set api.githubTtlSec 1800    → TTL hasil GitHub
+!set api.robloxTtlSec 120
+!set ui.theme classic
+!cache                        → statistik   |  !cache clear gh:   |  !cache purge
+```
+GitHub tanpa token dibatasi 60 permintaan/jam per IP; cache membantu, dan `GITHUB_TOKEN` menaikkannya ke 5.000. Data Roblox memakai endpoint publik (`users`, `friends`, `thumbnails`). Hitungan sosial dan avatar bersifat opsional: bila gagal, profil tetap tampil.
+
 ## Menambah command
+
+Di `execute()` tersedia juga `ui` (komponen bertema), `sendImage(url, caption)`, serta `app.cache`, `app.http`, `app.roblox`, `app.github`. Lempar `new UserError('pesan')` (dari `src/lib/errors.js`) untuk menampilkan pesan ramah tanpa stack trace.
+
+
 
 `src/commands/<kategori>/nama.js`:
 

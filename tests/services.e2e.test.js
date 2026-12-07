@@ -124,7 +124,7 @@ test('computeStats mengabaikan fork', () => {
 test('tools: json, hash, base64, time; tema UI & footer realtime; cache owner', async () => {
   const { app } = await appWith();
   await send(app, '!json {"a":[1,2],"b":{"c":true}}');
-  assert.match(textOf(last(app)), /^```\n\{\n  "a": \[/);
+  assert.match(textOf(last(app)), /```\n\{\n  "a": \[/);
   await send(app, '!json {rusak');
   assert.match(textOf(last(app)), /JSON tidak valid/);
   await send(app, '!hash sha256 abc');

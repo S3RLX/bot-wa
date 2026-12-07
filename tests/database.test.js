@@ -23,16 +23,21 @@ test('economy: daily atomik, spend, transfer', () => {
   const r = setup();
   r.users.touch('a', 'A', 100); r.users.touch('b', 'B', 0);
   const day = 86_400_000, now = Date.now();
-  assert.equal(r.users.claimDaily('a', 500, day, now), true);
-  assert.equal(r.users.claimDaily('a', 500, day, now + 1000), false);
-  assert.equal(r.users.claimDaily('a', 500, day, now + day + 1), true);
-  assert.equal(r.users.get('a').coins, 1100);
+  const c1 = r.users.claimDaily('a', 500, day, now);
+  assert.deepEqual([c1.ok, c1.reward, c1.streak], [true, 500, 1]);
+  assert.equal(r.users.claimDaily('a', 500, day, now + 1000).ok, false);
+  const c2 = r.users.claimDaily('a', 500, day, now + day + 1);   // berturut-turut => streak 2, bonus +50
+  assert.deepEqual([c2.ok, c2.reward, c2.streak], [true, 550, 2]);
+  const c3 = r.users.claimDaily('a', 500, day, now + day * 5);   // terlambat => streak reset
+  assert.deepEqual([c3.reward, c3.streak], [500, 1]);
+  assert.equal(r.users.claimDaily('tidakada', 500, day, now).ok, false);
+  assert.equal(r.users.get('a').coins, 100 + 500 + 550 + 500);
   assert.equal(r.users.spend('b', 1), false);
   assert.equal(r.users.transfer('a', 'b', 300), 'ok');
   assert.equal(r.users.get('b').coins, 300);
   assert.equal(r.users.transfer('a', 'b', 99999), 'insufficient');
   assert.throws(() => r.users.transfer('a', 'tidakada', 10));
-  assert.equal(r.users.get('a').coins, 800); // rollback saat penerima tidak ada
+  assert.equal(r.users.get('a').coins, 1350); // rollback saat penerima tidak ada
 });
 
 test('afk, ban, groups, warnings', () => {

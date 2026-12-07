@@ -1,20 +1,29 @@
 {
   "name": "wa-bot-baileys",
-  "version": "3.0.0",
-  "description": "WhatsApp bot modular (Baileys v7) dengan SQLite, cache, pipeline middleware, pencarian Roblox/GitHub, dan konfigurasi realtime",
+  "version": "4.0.0",
+  "description": "WhatsApp bot modular (Baileys v7): dashboard web realtime, workflow node, stiker, SQLite, cache, self-healing",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/index.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch-path=src/core --watch-path=src/middlewares src/index.js",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
     "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.js\""
   },
-  "keywords": ["whatsapp", "bot", "baileys", "sqlite"],
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "sqlite"
+  ],
   "license": "MIT",
   "dependencies": {
     "@whiskeysockets/baileys": "latest",
     "pino": "^9.5.0",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.34.0"
   }
 }

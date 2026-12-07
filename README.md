@@ -1,111 +1,94 @@
-# WA Bot Baileys v3
+# WA Bot Baileys v4
 
-Bot WhatsApp modular berbasis [`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) v7 (ESM).
-Docs resmi: https://baileys.wiki · Migrasi v7: https://whiskey.so/migrate-latest
+Bot WhatsApp modular berbasis [`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) v7 (ESM) dengan **dashboard web realtime**,
+**workflow node visual**, **pembuat stiker**, SQLite, cache, dan **self-healing**.
+Docs Baileys: https://baileys.wiki · Migrasi v7: https://whiskey.so/migrate-latest
 
-**Syarat: Node.js >= 22.13** (memakai `node:sqlite` bawaan, tanpa dependensi native).
+**Syarat:** Node.js ≥ 22.13 · `ffmpeg` (hanya untuk stiker video/GIF) · `sharp` (terpasang otomatis lewat `npm install`)
 
-## Fitur utama
+![Dashboard](docs/screenshots/overview-dark.png)
+
+## Mulai cepat
+
+```bash
+npm install
+cp .env.example .env        # isi OWNER_NUMBERS
+npm start                   # scan QR / isi PAIRING_NUMBER untuk pairing code
+npm run demo                # coba dashboard dengan data contoh, tanpa WhatsApp
+npm test                    # 82 tes (sharp & ffmpeg sungguhan dipakai bila tersedia)
+```
+
+Dashboard: `http://127.0.0.1:3000` — token tampil di console dan tersimpan di `data/dashboard.token`.
+Setelah `npm install` berhasil, ganti `"latest"` Baileys di `package.json` dengan versi yang terpasang.
+
+## Fitur
 
 | Area | Detail |
 |---|---|
-| Centang biru | `autoRead`: `off` / `commands` (hanya pesan perintah) / `all` |
-| Animasi mengetik | `composing` atau `recording`, durasi mengikuti panjang balasan |
-| Config realtime | Edit `config/settings.json` atau kirim `!set key nilai`. Tanpa restart |
-| Hot reload command | Simpan file di `src/commands/` atau `!reload`. Bila file error, versi lama dipertahankan |
-| Database | SQLite (WAL) + migrasi versi, repository per tabel, transaksi atomik |
-| Log pesan | Semua pesan masuk disimpan di DB, retensi otomatis (`logging.retentionDays`), lihat via `!logs` |
-| Level & XP | XP acak per pesan, level-up + bonus coins |
-| Ekonomi | `daily`, `slot`, `transfer`, `leaderboard`, `profile` |
-| Logika grup | Anti-link (hapus + warn + kick), welcome/goodbye kustom, mute, tagall, hidetag, kick |
-| Utilitas | Pengingat tersimpan di DB (`remind`), AFK otomatis, polling, kalkulator aman |
-| Keamanan | Anti-spam (auto-mute), cooldown per command, ban/unban, mode `self`, anti-call |
-| Reaksi | ⏳ lalu ✅/⚠️/❌ pada setiap command |
-| **Roblox** | `!roblox <username>`, `!roblox id <id>`, `!roblox search <kata>`: kartu profil + foto avatar, jumlah teman/followers, tanggal dibuat, status banned |
-| **GitHub** | `!gh <user>`, `repos`, `stats` (grafik bahasa), `repo owner/nama` (+ blok `git clone`), `search` (user), `find` (repo) |
-| **Cache** | TTL + LRU, persisten ke SQLite, de-duplikasi permintaan paralel, *stale-if-error* (data lama dipakai saat API down). Kelola dengan `!cache` |
-| **UI bertema** | `ui.theme`: `fancy` / `classic` / `minimal`, footer kustom (`ui.footer`), blok kode WhatsApp, tabel & grafik monospace. Berubah realtime |
-| **Tools** | `!json` (rapikan JSON, bisa reply pesan), `!hash`, `!base64`, `!time` (tabel zona waktu) |
-| **HTTP client** | Timeout, retry + backoff, hormati `Retry-After`, pesan error ramah |
+| **Dashboard** | Ringkasan (grafik 60 mnt, feed langsung), log live, perintah (toggle), pengguna/grup, pesan, panggilan, sistem, pengaturan otomatis dari skema. Tema gelap/terang, palet perintah `Ctrl+K`. Konsep: [docs/DASHBOARD_CONCEPT.md](docs/DASHBOARD_CONCEPT.md) |
+| **Workflow node** | Editor visual Pemicu → Kondisi → Aksi (18 jenis node), template `{{...}}`, HTTP GET aman, uji coba dengan jejak langkah, jadwal, perintah kustom |
+| **Stiker** | `sticker` (crop/full/circle, gambar+video+GIF, pack/author kustom), `take`, `toimg`, `stext`, `smeme`; metadata EXIF paket WhatsApp |
+| **Tolak telepon** | Otomatis `rejectCall` + pesan pemberitahuan + catatan DB + blokir setelah N kali (opsional) + owner dikecualikan |
+| **Self-healing** | Circuit breaker per perintah (half-open), timeout perintah, watchdog koneksi, `!heal` / tombol Heal, pemulihan `settings.json` rusak dari backup, antrean pesan per-chat |
+| **Maintenance** | Auto-bersih cache kedaluwarsa, tekanan memori, file sementara, rotasi log, rawat DB — interval & ambang realtime |
+| **Cache** | TTL + LRU + SQLite, de-dup permintaan paralel, stale-if-error |
+| **Command (±48)** | general, economy (daily streak, slot beranimasi, transfer), fun, utility (Roblox, GitHub, remind, AFK), media, tools kode (`code`, `diff`, `json`, `hash`, `base64`, `time`), group (anti-link, welcome, warn, promote, link, …), owner |
+| **Engine blok kode** | Deteksi bahasa, nomor baris, wrap, pemecah otomatis untuk pesan panjang, diff LCS, pohon JSON, query path |
+| **Realtime** | Konfigurasi (`config/settings.json` / `!set` / dashboard), hot-reload command, SSE dashboard — semua tanpa restart |
+
+## Dashboard & keamanan
+
+* Default bind `127.0.0.1`. Untuk akses jarak jauh pakai **SSH tunnel** atau **reverse proxy HTTPS**; jangan buka langsung ke internet.
+* Login token → cookie `HttpOnly; SameSite=Strict`; cek Origin + `X-Requested-With`; rate-limit login; CSP tanpa `unsafe-inline`; tanpa CDN.
+* Docker: `docker run -p 127.0.0.1:3000:3000 ...` (image sudah memasang ffmpeg).
+
+## Workflow (contoh)
+
+```
+[Pesan masuk "halo"] ─▶ [Rentang jam 05–12] ─ya──▶ [Balas "Selamat pagi {{msg.pushName}}"]
+                                              └tidak▶ [Balas "Halo {{msg.pushName}}!"]
+```
+Buat di dashboard → Workflow, atau pilih template. Variabel: `{{msg.text}}`, `{{msg.pushName}}`, `{{user.coins}}`, `{{time}}`, `{{nama.field}}`.
+`!wf list|on|off <id>` mengelola dari chat. Batas keamanan: 40 langkah, anti-loop, cooldown, HTTP hanya URL publik (blokir jaringan privat/metadata cloud).
+
+## Perintah penting
+
+```
+!help [kategori|perintah|search kata]   !sticker [crop|full|circle] [paket | author]   !take  !toimg  !stext  !smeme atas | bawah
+!roblox <user>   !gh <user>   !code [-n] [-w 40] [-l lang]   !diff A --- B   !json [-m|-k] [.path]
+!set <key> <nilai>   !cmd off|on <nama>   !health   !heal   !maintenance   !wf   !calls   !dashboard   !cache
+```
+
+## Pengaturan realtime (contoh)
+
+```
+!set call.block on          !set call.blockAfter 3       !set autoRead all
+!set sticker.pack MyPack    !set typing.type recording   !set ui.theme classic
+!set maintenance.maxRssMb 500   !set health.breakerThreshold 3   !set workflows.enabled off
+```
 
 ## Struktur
 
 ```
-config/settings.json      # pengaturan realtime (otomatis dibuat)
+config/settings.json         # pengaturan realtime (+ .bak otomatis)
 src/
-├── index.js              # bootstrap + graceful shutdown
-├── config/               # env.js (boot) + settings.js (realtime, validasi)
-├── core/                 # connection, messageHandler, pipeline, context, commandLoader, scheduler
-├── middlewares/          # recordMessage → autoRead → afk → leveling → antiLink → commandRouter
-├── database/             # sqlite, migrations, repositories/ (users, groups, messages, reminders, stats)
-├── services/             # http, cache, roblox, github, presence, groupCache, identity (LID→PN)
-├── events/               # group participants (welcome)
-├── commands/             # general · economy · fun · utility · tools · group · owner
-└── lib/                  # logger, serialize, calc, leveling, rateLimiter, utils
-tests/                    # 36 tes tanpa jaringan (fetch palsu): npm test
+├── index.js  config/        # bootstrap, env (boot) + settings (realtime)
+├── core/                    # createApp, connection, pipeline, context, queue/bus, scheduler, commandLoader
+├── middlewares/             # recordMessage → autoRead → afk → leveling → antiLink → workflows → commandRouter
+├── services/                # http, cache, roblox, github, sticker, health, maintenance, presence, groupCache
+│   └── workflow/            # nodes (katalog), engine, net (guard SSRF)
+├── dashboard/               # server, api, public/ (index.html, app.css, lib.js, app.js, workflow.js)
+├── database/                # sqlite, migrations (v3), repositories/
+├── events/                  # call (tolak telepon), groupParticipants
+├── commands/                # general economy fun utility media tools group owner
+└── lib/                     # logger, ui, codeblock, webpExif, calc, template, flags, ...
+scripts/demo.js  tests/  docs/
 ```
 
-## Menjalankan
+## Catatan Baileys v7
 
-```bash
-npm install
-cp .env.example .env     # isi OWNER_NUMBERS (opsional: GITHUB_TOKEN)
-npm start                # scan QR, atau isi PAIRING_NUMBER
-npm test
-```
-
-Setelah install berhasil, ganti `"latest"` di `package.json` dengan versi Baileys yang terpasang.
-
-## Mengubah pengaturan tanpa restart
-
-```
-!set                      → daftar semua key
-!set autoRead all
-!set typing.type recording
-!set typing.enabled off
-!set prefixes !,.,#
-!set mode self            → hanya owner yang dilayani
-```
-Mengedit `config/settings.json` langsung juga berlaku dalam ±0,3 detik. Nilai tidak valid atau JSON rusak ditolak dan konfigurasi lama tetap dipakai.
-
-## Cache & API eksternal
-
-```
-!set cache.enabled off        → matikan cache
-!set api.githubTtlSec 1800    → TTL hasil GitHub
-!set api.robloxTtlSec 120
-!set ui.theme classic
-!cache                        → statistik   |  !cache clear gh:   |  !cache purge
-```
-GitHub tanpa token dibatasi 60 permintaan/jam per IP; cache membantu, dan `GITHUB_TOKEN` menaikkannya ke 5.000. Data Roblox memakai endpoint publik (`users`, `friends`, `thumbnails`). Hitungan sosial dan avatar bersifat opsional: bila gagal, profil tetap tampil.
-
-## Menambah command
-
-Di `execute()` tersedia juga `ui` (komponen bertema), `sendImage(url, caption)`, serta `app.cache`, `app.http`, `app.roblox`, `app.github`. Lempar `new UserError('pesan')` (dari `src/lib/errors.js`) untuk menampilkan pesan ramah tanpa stack trace.
-
-
-
-`src/commands/<kategori>/nama.js`:
-
-```js
-export default {
-  name: 'halo', aliases: ['hai'], description: 'Menyapa', usage: 'halo [nama]',
-  // ownerOnly, groupOnly, adminOnly, botAdmin, cooldown: 5
-  async execute({ sock, msg, args, text, reply, react, repos, cfg, isOwner, isAdmin, meta, target, app }) {
-    await reply(`Halo ${text || 'kak'}!`);
-  },
-};
-```
-
-## Menambah middleware
-
-Tulis `async (ctx, next) => { ...; return next(); }` lalu daftarkan di `src/middlewares/index.js`. Tidak memanggil `next()` = pipeline berhenti.
-
-## Catatan Baileys v7 & identitas
-
-- `printQRInTerminal` dihapus; QR dirender sendiri. Event diproses lewat `sock.ev.process()`.
-- JID bisa berupa LID (`@lid`). ID user di database memakai nomor telepon (PN) bila tersedia (`remoteJidAlt`/`participantAlt`), selain itu LID. Resolusi tag LID→PN bersifat *best-effort* (metadata grup / `lidMapping`).
-- Produksi: jalankan dengan PM2 (`pm2 start ecosystem.config.cjs`) atau Docker. Backup `data/bot.db` dan `sessions/` secara berkala; rotasi `logs/bot.log` dengan logrotate.
+`printQRInTerminal` dihapus (QR dirender manual) · event lewat `sock.ev.process()` · JID bisa `@lid` (ID user di DB memakai nomor telepon bila tersedia) ·
+pesan diproses lewat antrean per-chat sehingga perintah lambat tidak memblokir chat lain.
 
 ## Peringatan
 

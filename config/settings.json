@@ -11,7 +11,16 @@
   "autoRead": "commands",
   "reactOnCommand": true,
   "hotReloadCommands": true,
-  "antiCall": false,
+  "disabledCommands": [],
+  "commandTimeoutSec": 30,
+  "call": {
+    "reject": true,
+    "notify": true,
+    "message": "📵 Maaf, bot ini tidak menerima panggilan telepon. Silakan kirim pesan teks ya.",
+    "allowOwner": true,
+    "block": false,
+    "blockAfter": 3
+  },
   "defaultCooldown": 3,
   "typing": {
     "enabled": true,
@@ -48,13 +57,44 @@
   },
   "ui": {
     "theme": "fancy",
-    "footer": ""
+    "footer": "",
+    "animations": true
   },
   "cache": {
     "enabled": true,
     "persist": true,
     "maxEntries": 500,
     "staleSec": 600
+  },
+  "sticker": {
+    "pack": "MyWABot",
+    "author": "Sticker Bot",
+    "maxVideoSec": 8,
+    "maxFileMb": 8,
+    "quality": 80
+  },
+  "maintenance": {
+    "enabled": true,
+    "intervalMin": 10,
+    "maxRssMb": 700,
+    "tmpMaxAgeMin": 60,
+    "logMaxMb": 10,
+    "logKeep": 3
+  },
+  "health": {
+    "breakerThreshold": 5,
+    "breakerCooldownSec": 120,
+    "watchdogMin": 10,
+    "autoHeal": true
+  },
+  "workflows": {
+    "enabled": true,
+    "maxSteps": 40,
+    "httpTimeoutMs": 5000,
+    "allowHttp": true
+  },
+  "dashboard": {
+    "enabled": true
   },
   "api": {
     "timeoutMs": 8000,

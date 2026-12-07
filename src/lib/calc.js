@@ -1,9 +1,12 @@
-/** Kalkulator aman (tanpa eval): + - * / % ^ dan tanda kurung. */
+const CONSTS = { pi: Math.PI, e: Math.E };
+const FUNCS = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil };
+
+/** Kalkulator aman (tanpa eval): + - * / % ^, kurung, konstanta (pi, e) dan fungsi satu argumen (sqrt, sin, log, ...). */
 export function calculate(input) {
-  const clean = String(input).replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+  const clean = String(input).toLowerCase().replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
   if (!clean) throw new Error('Ekspresi kosong');
   if (clean.length > 100) throw new Error('Ekspresi terlalu panjang');
-  const tokens = clean.match(/\d+\.?\d*|\.\d+|[-+*/%^()]/g) ?? [];
+  const tokens = clean.match(/\d+\.?\d*|\.\d+|[a-z]+|[-+*/%^()]/g) ?? [];
   if (tokens.join('') !== clean) throw new Error('Karakter tidak valid');
 
   let i = 0;
@@ -41,6 +44,14 @@ export function calculate(input) {
       const v = expr();
       if (next() !== ')') throw new Error('Kurung tidak seimbang');
       return v;
+    }
+    if (t !== undefined && /^[a-z]/.test(t)) {
+      if (Object.hasOwn(CONSTS, t)) return CONSTS[t];
+      if (!Object.hasOwn(FUNCS, t)) throw new Error(`Fungsi tidak dikenal: ${t}`);
+      if (next() !== '(') throw new Error(`Gunakan ${t}(...)`);
+      const v = expr();
+      if (next() !== ')') throw new Error('Kurung tidak seimbang');
+      return FUNCS[t](v);
     }
     if (t === undefined || !/^[\d.]/.test(t)) throw new Error('Ekspresi tidak valid');
     return Number(t);

@@ -19,6 +19,11 @@ export async function recordMessage(ctx, next) {
     });
   }
 
+  ctx.app.metrics?.inc('messages');
+  ctx.app.bus?.emit('message', {
+    chat: msg.from, name: msg.pushName || ctx.userId.split('@')[0], text: cfg.logging.storeText ? (msg.text || `[${msg.type}]`).slice(0, 120) : '[disembunyikan]',
+    isGroup: msg.isGroup, isCommand: Boolean(ctx.command), ts: now,
+  });
   if (ctx.user.banned && !ctx.isOwner) return;
   return next();
 }

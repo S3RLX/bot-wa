@@ -8,9 +8,14 @@ export function createGroupsRepo(db) {
     warn: db.prepare(`INSERT INTO warnings (chat, jid, count) VALUES (?, ?, 1)
       ON CONFLICT(chat, jid) DO UPDATE SET count = count + 1`),
     getWarn: db.prepare('SELECT count FROM warnings WHERE chat = ? AND jid = ?'),
+    warnCount: (chat, jid) => q.getWarn.get(chat, jid)?.count ?? 0,
     resetWarn: db.prepare('DELETE FROM warnings WHERE chat = ? AND jid = ?'),
   };
+  const list = db.prepare('SELECT * FROM groups ORDER BY created_at DESC');
+  const count = db.prepare('SELECT COUNT(*) AS n FROM groups');
   return {
+    list: () => list.all(),
+    count: () => count.get().n,
     ensure(jid, now = Date.now()) {
       q.ensure.run(jid, now);
       return q.get.get(jid);
@@ -28,6 +33,7 @@ export function createGroupsRepo(db) {
       q.warn.run(chat, jid);
       return q.getWarn.get(chat, jid).count;
     },
+    warnCount: (chat, jid) => q.getWarn.get(chat, jid)?.count ?? 0,
     resetWarn: (chat, jid) => q.resetWarn.run(chat, jid),
   };
 }

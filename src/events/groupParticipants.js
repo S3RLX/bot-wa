@@ -6,6 +6,11 @@ export async function onGroupParticipants(app, { id, participants, action }) {
   app.groupCache.invalidate(id);
   if (action !== 'add' && action !== 'remove') return;
 
+  for (const p of participants) {
+    const jid = typeof p === 'string' ? p : p.id;
+    app.workflows?.dispatch({ type: 'groupJoin', action, chat: id, userId: jid, pushName: jid.split('@')[0], isGroup: true }).catch(() => {});
+  }
+
   const group = app.repos.groups.get(id);
   if (!group?.welcome) return;
 

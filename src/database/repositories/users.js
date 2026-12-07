@@ -15,7 +15,7 @@ export function createUsersRepo(db) {
     setLevel: db.prepare('UPDATE users SET level = ? WHERE jid = ?'),
     addCoins: db.prepare('UPDATE users SET coins = coins + ? WHERE jid = ?'),
     spend: db.prepare('UPDATE users SET coins = coins - ? WHERE jid = ? AND coins >= ?'),
-    daily: db.prepare('UPDATE users SET coins = coins + ?, last_daily = ? WHERE jid = ? AND last_daily <= ?'),
+    dailyClaim: db.prepare('UPDATE users SET coins = coins + ?, last_daily = ?, streak = ? WHERE jid = ?'),
     ban: db.prepare('UPDATE users SET banned = ? WHERE jid = ?'),
     afk: db.prepare('UPDATE users SET afk_since = ?, afk_reason = ? WHERE jid = ?'),
     incCmd: db.prepare('UPDATE users SET commands = commands + 1 WHERE jid = ?'),
@@ -37,9 +37,21 @@ export function createUsersRepo(db) {
     addCoins: (jid, amount) => q.addCoins.run(amount, jid).changes > 0,
     /** Kurangi saldo secara atomik. false bila saldo kurang. */
     spend: (jid, amount) => q.spend.run(amount, jid, amount).changes > 0,
-    /** Klaim daily secara atomik. false bila masih cooldown. */
-    claimDaily: (jid, reward, cooldownMs, now = Date.now()) =>
-      q.daily.run(reward, now, jid, now - cooldownMs).changes > 0,
+    /**
+     * Klaim daily atomik dengan streak: klaim berturut-turut (maks 2x cooldown) menambah bonus.
+     * Mengembalikan { ok, reward, streak } atau { ok:false, nextAt }.
+     */
+    claimDaily(jid, baseReward, cooldownMs, now = Date.now(), { streakBonus = 50, maxBonusDays = 7 } = {}) {
+      return transaction(db, () => {
+        const u = q.get.get(jid);
+        if (!u) return { ok: false, nextAt: now };
+        if (u.last_daily && now - u.last_daily < cooldownMs) return { ok: false, nextAt: u.last_daily + cooldownMs };
+        const streak = u.last_daily && now - u.last_daily <= cooldownMs * 2 ? u.streak + 1 : 1;
+        const reward = baseReward + Math.min(streak - 1, maxBonusDays) * streakBonus;
+        q.dailyClaim.run(reward, now, streak, jid);
+        return { ok: true, reward, streak };
+      });
+    },
     /** Transfer coins antar user dalam satu transaksi. */
     transfer(from, to, amount) {
       return transaction(db, () => {
@@ -65,5 +77,13 @@ export function createUsersRepo(db) {
     },
     rank: (jid) => q.rank.get(jid)?.rank ?? null,
     count: () => q.count.get().n,
+    /** Daftar user untuk dashboard (pencarian nama/jid opsional). */
+    list({ by = 'xp', limit = 50, search = '' } = {}) {
+      if (!SORTABLE.has(by)) throw new Error('Kolom tidak valid');
+      const like = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      return db
+        .prepare(`SELECT jid, name, xp, level, coins, messages, commands, banned, streak, afk_since FROM users WHERE name LIKE ? ESCAPE '\\' OR jid LIKE ? ESCAPE '\\' ORDER BY ${by} DESC LIMIT ?`)
+        .all(like, like, Math.min(200, limit));
+    },
   };
 }

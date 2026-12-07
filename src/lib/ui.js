@@ -52,6 +52,13 @@ export function chart(items, { width = 10 } = {}) {
     .join('\n');
 }
 
+/** Sparkline unicode: [1,3,2] -> ▁█▅ */
+export function spark(values) {
+  const bars = '▁▂▃▄▅▆▇█';
+  const max = Math.max(...values, 1);
+  return values.map((v) => bars[Math.min(7, Math.round((v / max) * 7))]).join('');
+}
+
 /** Pembuat komponen UI bertema. Tema & footer dibaca realtime dari settings (ui.theme, ui.footer). */
 export function createUi(theme = 'fancy', footer = '') {
   const t = THEMES[theme] ?? THEMES.fancy;
@@ -73,5 +80,5 @@ export function createUi(theme = 'fancy', footer = '') {
 
   const list = (title, items, opts) => card(title, items.map((it, i) => `${i + 1}. ${it}`), opts);
 
-  return { card, list, code, table, chart, compact, ago, truncate, bar };
+  return { card, list, code, table, chart, spark, compact, ago, truncate, bar };
 }

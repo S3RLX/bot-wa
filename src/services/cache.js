@@ -20,6 +20,7 @@ export function createCache({ db = null, getConfig = () => ({}), now = Date.now 
     delPrefix: db.prepare("DELETE FROM cache WHERE key LIKE ? ESCAPE '\\'"),
     purge: db.prepare('DELETE FROM cache WHERE stale_until < ?'),
     count: db.prepare('SELECT COUNT(*) AS n FROM cache'),
+    trim: db.prepare('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY stale_until ASC LIMIT ?)'),
   };
 
   function touch(key, entry) {
@@ -107,6 +108,12 @@ export function createCache({ db = null, getConfig = () => ({}), now = Date.now 
       for (const [k, e] of mem) if (e.staleExp <= t) { mem.delete(k); n++; }
       if (q) n = Math.max(n, Number(q.purge.run(t).changes));
       return n;
+    },
+    /** Batasi jumlah baris di SQLite (hapus yang paling lama kedaluwarsa). */
+    trimPersisted(maxRows) {
+      if (!q) return 0;
+      const over = q.count.get().n - maxRows;
+      return over > 0 ? Number(q.trim.run(over).changes) : 0;
     },
     stats() {
       const total = stat.hits + stat.misses;

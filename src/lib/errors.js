@@ -6,3 +6,12 @@ export class UserError extends Error {
     this.userMessage = message;
   }
 }
+
+/** Salah format/argumen: router menampilkan kartu "Cara pakai" otomatis (usage + contoh command). */
+export class UsageError extends UserError {
+  constructor(message) {
+    super(message);
+    this.name = 'UsageError';
+    this.showUsage = true;
+  }
+}

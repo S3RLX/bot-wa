@@ -81,4 +81,30 @@ export const migrations = [
   );
   CREATE INDEX idx_cache_stale ON cache(stale_until);
   `,
+
+  /* 3 */ `
+  ALTER TABLE users ADD COLUMN streak INTEGER NOT NULL DEFAULT 0;
+
+  CREATE TABLE calls (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    call_id  TEXT,
+    jid      TEXT NOT NULL,
+    is_video INTEGER NOT NULL DEFAULT 0,
+    is_group INTEGER NOT NULL DEFAULT 0,
+    action   TEXT NOT NULL,
+    ts       INTEGER NOT NULL
+  );
+  CREATE INDEX idx_calls_jid_ts ON calls(jid, ts);
+
+  CREATE TABLE workflows (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    enabled    INTEGER NOT NULL DEFAULT 0,
+    graph      TEXT NOT NULL,
+    runs       INTEGER NOT NULL DEFAULT 0,
+    last_run   INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  `,
 ];

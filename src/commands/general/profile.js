@@ -16,6 +16,9 @@ export default {
       ['Level', `${p.level}  ${bar(p.current / p.needed)}  ${p.current}/${p.needed} XP`],
       ['Peringkat', `#${repos.users.rank(id)}`],
       ['Coins', `💰 ${u.coins}`],
+      u.streak > 1 ? ['Streak daily', `🔥 ${u.streak} hari`] : null,
+      u.afk_since ? ['Status', `💤 AFK: ${u.afk_reason}`] : null,
+      u.banned ? ['Status', '🔨 diblokir'] : null,
       ['Pesan', u.messages],
       ['Command', u.commands],
     ]));

@@ -2,14 +2,17 @@ import { formatDuration } from '../../lib/utils.js';
 
 export default {
   name: 'daily',
-  description: 'Klaim hadiah harian',
-  async execute({ cfg, repos, userId, reply }) {
+  aliases: ['harian'],
+  description: 'Klaim hadiah harian (bonus streak berturut-turut)',
+  async execute({ cfg, repos, userId, ui, reply }) {
     const { dailyReward, dailyCooldownHours } = cfg.economy;
-    const cd = dailyCooldownHours * 3_600_000;
-    if (!repos.users.claimDaily(userId, dailyReward, cd)) {
-      const left = (repos.users.get(userId).last_daily + cd - Date.now()) / 1000;
-      return reply(`⏳ Sudah diklaim. Coba lagi dalam ${formatDuration(left)}.`);
-    }
-    await reply(`🎁 Kamu mendapat *${dailyReward}* coins!\n💰 Saldo: ${repos.users.get(userId).coins}`);
+    const r = repos.users.claimDaily(userId, dailyReward, dailyCooldownHours * 3_600_000);
+    if (!r.ok) return reply(ui.card('⏳ Belum bisa klaim', [['Coba lagi dalam', formatDuration((r.nextAt - Date.now()) / 1000)]]));
+    await reply(ui.card('🎁 Hadiah Harian', [
+      ['Hadiah', `+${r.reward} coins`],
+      ['Streak', `🔥 ${r.streak} hari${r.streak > 1 ? ` (bonus +${r.reward - dailyReward})` : ''}`],
+      ['Saldo', `💰 ${repos.users.get(userId).coins}`],
+      r.streak < 8 ? 'Klaim tiap hari agar bonus streak naik!' : null,
+    ]));
   },
 };

@@ -33,7 +33,10 @@ export function createScheduler(app) {
 
   return {
     start() {
-      reminderTimer = setInterval(() => tickReminders().catch((err) => logger.error({ err }, 'Scheduler error')), 15_000);
+      reminderTimer = setInterval(() => {
+        tickReminders().catch((err) => logger.error({ err }, 'Scheduler error'));
+        app.workflows?.tickSchedules().catch((err) => logger.error({ err }, 'Jadwal workflow error'));
+      }, 15_000);
       purgeTimer = setInterval(purge, 3_600_000);
       purge();
     },

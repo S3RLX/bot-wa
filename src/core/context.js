@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 import { jidNumber } from '../lib/utils.js';
 import { createUi } from '../lib/ui.js';
 import { logger } from '../lib/logger.js';
+import { UserError } from '../lib/errors.js';
 
 export function parseCommand(text, prefixes) {
   const prefix = [...prefixes].sort((a, b) => b.length - a.length).find((p) => text.startsWith(p));
@@ -68,6 +69,30 @@ export function buildContext(app, msg) {
         logger.warn({ err }, 'Kirim gambar gagal, memakai teks');
         return ctx.reply(caption, { mentions, typing: false });
       }
+    },
+    /** Edit pesan bot yang sudah terkirim (animasi). Gagal => kirim pesan baru. */
+    async edit(sent, text) {
+      if (!sent?.key) return ctx.reply(text, { typing: false });
+      return app.sock.sendMessage(msg.from, { text, edit: sent.key }).catch(() => ctx.reply(text, { typing: false }));
+    },
+    animate: cfg.ui.animations,
+    /** Unduh media dari pesan ini atau pesan yang di-reply. */
+    async getMedia({ allow = ['image', 'video', 'sticker'] } = {}) {
+      const ok = (m) => m && allow.includes(m.kind);
+      const quotedRaw = { key: { remoteJid: msg.from, id: msg.quotedId, participant: msg.quotedParticipant, fromMe: false }, message: msg.quoted };
+      const src = ok(msg.media) ? { info: msg.media, raw: msg.raw } : ok(msg.quotedMedia) ? { info: msg.quotedMedia, raw: quotedRaw } : null;
+      if (!src) throw new UserError(`Kirim atau reply ${allow.map((a) => ({ image: 'gambar', video: 'video/GIF', sticker: 'stiker' })[a]).join(' / ')}.`);
+      const max = cfg.sticker.maxFileMb * 1048576;
+      if (src.info.size > max) throw new UserError(`File terlalu besar (maks ${cfg.sticker.maxFileMb} MB).`);
+      if (!app.downloadMedia) throw new UserError('Unduh media belum tersedia (bot belum terhubung).');
+      return { ...src.info, buffer: await app.downloadMedia(src.raw) };
+    },
+    async sendSticker(buffer) {
+      await app.presence.typing(msg.from, 'x'.repeat(20));
+      return app.sock.sendMessage(msg.from, { sticker: buffer }, { quoted: msg.raw });
+    },
+    async sendBuffer(kind, buffer, caption = '') {
+      return app.sock.sendMessage(msg.from, { [kind]: buffer, caption }, { quoted: msg.raw });
     },
     react(emoji) {
       return app.sock.sendMessage(msg.from, { react: { text: emoji, key: msg.key } });

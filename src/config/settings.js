@@ -14,7 +14,16 @@ export const DEFAULTS = {
   autoRead: 'commands', // off | commands | all  (centang biru)
   reactOnCommand: true,
   hotReloadCommands: true,
-  antiCall: false,
+  disabledCommands: [],
+  commandTimeoutSec: 30,
+  call: {
+    reject: true,
+    notify: true,
+    message: '📵 Maaf, bot ini tidak menerima panggilan telepon. Silakan kirim pesan teks ya.',
+    allowOwner: true,
+    block: false,
+    blockAfter: 3,
+  },
   defaultCooldown: 3,
   typing: { enabled: true, type: 'composing', msPerChar: 25, minMs: 600, maxMs: 4000 }, // composing | recording
   antiSpam: { enabled: true, maxCommands: 6, windowSec: 10, muteSec: 60 },
@@ -22,8 +31,13 @@ export const DEFAULTS = {
   economy: { startingCoins: 100, dailyReward: 500, dailyCooldownHours: 24 },
   logging: { messages: true, storeText: true, retentionDays: 30 },
   afk: { enabled: true },
-  ui: { theme: 'fancy', footer: '' }, // fancy | classic | minimal
+  ui: { theme: 'fancy', footer: '', animations: true }, // fancy | classic | minimal
   cache: { enabled: true, persist: true, maxEntries: 500, staleSec: 600 },
+  sticker: { pack: 'MyWABot', author: 'Sticker Bot', maxVideoSec: 8, maxFileMb: 8, quality: 80 },
+  maintenance: { enabled: true, intervalMin: 10, maxRssMb: 700, tmpMaxAgeMin: 60, logMaxMb: 10, logKeep: 3 },
+  health: { breakerThreshold: 5, breakerCooldownSec: 120, watchdogMin: 10, autoHeal: true },
+  workflows: { enabled: true, maxSteps: 40, httpTimeoutMs: 5000, allowHttp: true },
+  dashboard: { enabled: true },
   api: { timeoutMs: 8000, retries: 2, robloxTtlSec: 300, githubTtlSec: 600 },
   groups: {
     antiLinkMaxWarn: 3,
@@ -32,7 +46,7 @@ export const DEFAULTS = {
   },
 };
 
-const ENUMS = {
+export const ENUMS = {
   mode: ['public', 'self'],
   autoRead: ['off', 'commands', 'all'],
   'typing.type': ['composing', 'recording'],
@@ -120,14 +134,30 @@ export class Settings extends EventEmitter {
   get() { return this.#current; }
 
   load() {
-    if (!fs.existsSync(this.#file)) { this.#write(this.#current); return this.#current; }
+    const bak = `${this.#file}.bak`;
+    if (!fs.existsSync(this.#file)) {
+      if (fs.existsSync(bak)) { fs.copyFileSync(bak, this.#file); logger.warn('settings.json hilang, dipulihkan dari backup terakhir yang valid'); }
+      else { this.#write(this.#current); return this.#current; }
+    }
     let raw;
     try { raw = JSON.parse(fs.readFileSync(this.#file, 'utf8')); }
-    catch (err) { logger.error({ err }, 'settings.json bukan JSON valid, memakai default'); raw = {}; }
+    catch (err) {
+      logger.error({ err }, 'settings.json rusak');
+      try {
+        raw = JSON.parse(fs.readFileSync(bak, 'utf8'));
+        fs.copyFileSync(bak, this.#file);
+        logger.warn('🩹 settings.json dipulihkan dari backup terakhir yang valid');
+      } catch { raw = {}; logger.warn('Tidak ada backup valid, memakai default'); }
+    }
     const { value, errors } = normalize(raw);
     if (errors.length) logger.warn(`Pengaturan tidak valid dikembalikan ke default: ${errors.join('; ')}`);
     this.#current = deepFreeze(value);
+    this.#backup();
     return this.#current;
+  }
+
+  #backup() {
+    try { fs.copyFileSync(this.#file, `${this.#file}.bak`); } catch { /* backup bersifat best-effort */ }
   }
 
   /** Pantau file; setiap perubahan valid langsung diterapkan. */
@@ -179,6 +209,7 @@ export class Settings extends EventEmitter {
     const before = new Map(flatten(prev).map(([k, v]) => [k, JSON.stringify(v)]));
     const changed = flatten(next).filter(([k, v]) => before.get(k) !== JSON.stringify(v)).map(([k]) => k);
     this.#current = deepFreeze(next);
+    this.#backup();
     this.emit('change', this.#current, prev, changed);
     return true;
   }
